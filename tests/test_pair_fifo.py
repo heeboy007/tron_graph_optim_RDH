@@ -1,5 +1,5 @@
 """
-실제 DuckDB 데이터로 delegate-undelegate R1 FIFO pairing(pair_fifo)를 검증한다.
+실제 DuckDB 데이터로 delegate-undelegate FIFO pairing(pair_fifo)를 검증한다.
 
 기준값은 같은 알고리즘의 DuckDB SQL 구현(window function 기반)으로
 블록 80,000,000 ~ 80,200,000, warm-up/horizon 403,200블록, ENERGY에서 얻은 값이다.

@@ -55,7 +55,7 @@ where $s_{out} = n_{pair} / n_P$, $s_{in} = n_{pair} / n_{in}$, and $\text{activ
 | symbol | value | meaning | code |
 |---|---|---|---|
 | window | blocks 80,000,000 ~ 80,200,000 | ENERGY `delegate` events only | `rdh_data_adapter/load/resource_graph.py` |
-| warm-up / horizon | 403,200 blocks (14 days) each side | R1 FIFO pairing of delegate/undelegate on (src, dst, amount) | `rdh/pipeline/effect/pair_delegate_undelegate.py` |
+| warm-up / horizon | 403,200 blocks (14 days) each side | FIFO pairing of delegate/undelegate on (src, dst, amount) | `rdh/pipeline/effect/pair_delegate_undelegate.py` |
 | bucket | 1,200 blocks (1 hour) | unit of `active` | `rdh/models/effect/coverage.py` |
 | $A$ | 5 | minimum active buckets (`active > A`) | `rdh/models/effect/merge.py` |
 | $\tau$ | 0.05 | minimum mutual share $e$ ($\tau \ge 1$ requires $e = 1$) | `rdh/models/effect/merge.py` |
