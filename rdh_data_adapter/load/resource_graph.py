@@ -19,7 +19,7 @@ def get_duckdb_delegate_graph(start, end, db_path=None) -> ResourceGraph:
         to_addr AS dst,
         block_number AS bn
     FROM resource_tx
-    WHERE block_number BETWEEN ? AND ? 
+    WHERE block_number BETWEEN $start AND $end
         AND success 
         AND type == 'delegate'
         AND res_type == 'ENERGY'
@@ -28,7 +28,7 @@ def get_duckdb_delegate_graph(start, end, db_path=None) -> ResourceGraph:
     try:
         print(f"[duckdb] fetching delegate resource graph(without amount or undelegate) of {start}~{end}")
         t0 = time.perf_counter()
-        df = con.execute(sql, [start, end]).df()
+        df = con.execute(sql, {"start": start, "end": end}).df()
         t1 = time.perf_counter()
 
         r_src = df["src"].to_numpy()
@@ -57,7 +57,7 @@ def get_duckdb_delegate_graph(start, end, db_path=None) -> ResourceGraph:
         con.close()
     return d_graph
 
-# 짝짓기용 쿼리의 DuckDB memory_limit. 정렬이 이 한도까지 메모리를 쓰고, 넘으면 디스크로 내보낸다.
+# pairing 쿼리의 DuckDB memory_limit. 정렬이 이 한도까지 메모리를 쓰고, 넘으면 디스크로 내보낸다.
 # 창 80.0M~80.2M 측정: 1GB 19s / 최대 RSS 4.9GiB, 2GB 14s / 6.3GiB, 4GB 11s / 8.7GiB
 PAIRING_MEMORY_LIMIT = "1GB"
 

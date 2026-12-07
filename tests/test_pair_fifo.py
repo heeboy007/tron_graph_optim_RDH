@@ -1,5 +1,5 @@
 """
-실제 DuckDB 데이터로 delegate-undelegate R1 FIFO 짝짓기(pair_fifo)를 검증한다.
+실제 DuckDB 데이터로 delegate-undelegate R1 FIFO pairing(pair_fifo)를 검증한다.
 
 기준값은 같은 알고리즘의 DuckDB SQL 구현(window function 기반)으로
 블록 80,000,000 ~ 80,200,000, warm-up/horizon 403,200블록, ENERGY에서 얻은 값이다.
@@ -35,7 +35,7 @@ def _sorted_edges(graph):
 
 
 def test_same_delegates_as_delegate_only_graph(full_du_graph, full_graph):
-    """짝짓기 결과에 창 안의 delegate가 빠지거나 중복 없이 그대로 남아야 한다."""
+    """pairing 결과에 창 안의 delegate가 빠지거나 중복 없이 그대로 남아야 한다."""
     assert full_du_graph["l_edge_count"] == full_graph["l_edge_count"]
     for a, b in zip(_sorted_edges(full_du_graph), _sorted_edges(full_graph)):
         np.testing.assert_array_equal(a, b)

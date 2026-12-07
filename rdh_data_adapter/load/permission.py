@@ -30,9 +30,15 @@ def first_energy_delegation(lo: int, hi: int, db_path=None) -> pd.DataFrame:
     """Account -> block of its first successful ENERGY delegation in [lo, hi]. Columns a, fd (int64), ordered by a."""
     con = get_duckdb_connection(db_path or get_db_path(), memory_limit=MEMORY_LIMIT, threads=THREADS)
     try:
-        d = con.execute("""SELECT from_addr AS a, min(block_number) AS fd FROM resource_tx
-WHERE block_number BETWEEN $lo AND $hi AND success AND type = 'delegate' AND res_type = 'ENERGY' GROUP BY 1 ORDER BY 1""",
-                        {"lo": lo, "hi": hi}).df()
+        d = con.execute("""
+        SELECT from_addr AS a, min(block_number) AS fd FROM resource_tx
+        WHERE block_number BETWEEN $lo AND $hi AND 
+            success AND 
+            type = 'delegate' AND 
+            res_type = 'ENERGY' 
+        GROUP BY 1 
+        ORDER BY 1
+        """, {"lo": lo, "hi": hi}).df()
     finally:
         con.close()
     return d.astype({"a": np.int64, "fd": np.int64})

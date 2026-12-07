@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 def pair_fifo_arrays(src, dst, amt, bn, is_d, start_bn: int, end_bn: int):
-    """R1 FIFO 짝짓기 (같은 src, dst, amt 묶음 안에서 시간순).
+    """R1 FIFO pairing (같은 src, dst, amt 묶음 안에서 시간순).
     입력은 (src, dst, amt, bn, time, tx_id) 순으로 정렬된 배열이다 (is_d: delegate 1 / undelegate -1).
     반환: 창 [start_bn, end_bn] 안 delegate의 (index, u_bn, concurrent). u_bn은 짝이 없으면 -1.
 

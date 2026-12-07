@@ -1,5 +1,5 @@
 """
-실제 DuckDB 데이터(R1 짝짓기 결과)로 menu_ratio의 numpy 구현을 검증한다.
+실제 DuckDB 데이터(R1 pairing 결과)로 menu_ratio의 numpy 구현을 검증한다.
 provider마다 반복문으로 계산하는 단순한 참조 구현과 모든 provider에서 값이 같아야 한다.
 
 실행: uv run --group demo pytest tests/test_menu_ratio.py -v
