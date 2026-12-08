@@ -31,7 +31,7 @@ def require_db():
 
 @pytest.fixture(scope="session")
 def full_graph():
-    # 창 안의 ENERGY delegate만 (undelegate 짝짓기 없음)
+    # 창 안의 ENERGY delegate만 (undelegate pairing 없음)
     require_db()
     from rdh_data_adapter.load.resource_graph import get_duckdb_delegate_graph
     return get_duckdb_delegate_graph(BLOCK_START, BLOCK_END)
@@ -39,7 +39,7 @@ def full_graph():
 
 @pytest.fixture(scope="session")
 def full_du_graph():
-    # warm-up/horizon 포함 delegate-undelegate R1 짝짓기 결과 (dur, concurrent 포함)
+    # warm-up/horizon 포함 delegate-undelegate pairing 결과 (dur, concurrent 포함)
     require_db()
     from rdh_data_adapter.load.resource_graph import get_duckdb_delegate_graph_full
     return get_duckdb_delegate_graph_full(BLOCK_START, BLOCK_END)

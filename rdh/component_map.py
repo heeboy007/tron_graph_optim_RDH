@@ -1,8 +1,8 @@
 """
 effect size 문턱으로 RDH 컴포넌트 맵을 만드는 공개 API.
 
-- component_map_from_graph: 이미 로드된 ResourceGraph(짝짓기 결과)에서 계산한다.
-- component_map_from_events: 정렬된 원시 delegate/undelegate 이벤트에서 짝짓기(pair_fifo)부터 계산한다.
+- component_map_from_graph: 이미 로드된 ResourceGraph(pairing 결과)에서 계산한다.
+- component_map_from_events: 정렬된 원시 delegate/undelegate 이벤트에서 pairing(pair_fifo)부터 계산한다.
 """
 import numpy as np
 import pandas as pd

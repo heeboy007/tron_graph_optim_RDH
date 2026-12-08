@@ -1,6 +1,6 @@
 """Delegation sponsorship tables of one window (link-prediction features S and candidate sources, manuscript §3.7).
 
-Intervals: paired ENERGY delegations P -> r of the window (R1 FIFO pairing, rdh_data_adapter get_duckdb_delegate_graph_full) plus the
+Intervals: paired ENERGY delegations P -> r of the window (FIFO pairing, rdh_data_adapter get_duckdb_delegate_graph_full) plus the
 paired delegations that started in the 14-day warm-up and are still open at the window start; open (unpaired) delegations are dropped.
 Interval [d, u] with u = d + duration. Intervals of the same receiver that overlap (ends included) are marked overlapping.
 A USDT transfer (successful, type transfer) is sponsored by an interval when its sender is r and its block is in [d, u].

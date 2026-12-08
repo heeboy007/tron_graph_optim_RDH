@@ -20,7 +20,7 @@ With the full database instead of the replica, `RDH_BLOCKSCAN_DIR` points to the
 |---|---|---|
 | f2 | controller keys of every account with an ENERGY delegation (permission updates, creation, signing evidence; look-ahead check), F2(c) of windows 303–421 | `rdh_data_adapter/load/permission.py`, `rdh/models/filter/` |
 | table4 | reference window (`--ref`, default 400): the merge rule over every delegation pair, removing the provider filter, μ, α, χ_out, χ_in one after another (cumulative rows) or one part of RDH at a time (leave-one-out rows) | `rdh/rdh.py` `ablation_table`, `comp_stats` |
-| pairs | pair effect sizes of each window (R1 FIFO pairing with 14-day warm-up / horizon) | `rdh/rdh.py` `pair_table` |
+| pairs | pair effect sizes of each window (FIFO pairing with 14-day warm-up / horizon) | `rdh/rdh.py` `pair_table` |
 | (F3) | merge rule without F1 (φ_P ≥ 0.9 or μ_P ≥ 0.61) and F2(c), components | `rdh/rdh.py` `f3_edges`, `component_rep` |
 | sponsorship | USDT transfers of a receiver inside a delegation interval of a provider | `model/ext_features/sponsorship/` |
 | cpm | Leiden CPM communities of the weekly USDT graph (γ = c·γ_ref, log2 γ = −10 at chunk 80,000,000) | `model/ext_features/cpm/` |
