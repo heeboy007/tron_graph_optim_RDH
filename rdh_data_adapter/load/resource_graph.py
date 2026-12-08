@@ -137,7 +137,7 @@ def get_duckdb_delegate_graph_full(
         start, end, 
         con                   = None,
         db_path               = None, 
-        limit_lookahead: bool = False,
+        limit_lookahead: bool = True,
         warmup_open: bool     = False,
         memory_limit: str     = PAIRING_MEMORY_LIMIT
     ) -> ResourceGraph:
@@ -145,8 +145,9 @@ def get_duckdb_delegate_graph_full(
     limit_lookahead: 이것을 활용하면 창 이후의 delegation, undelegation정보를 가져오지 않음. review받은 옵션중 하나이지 유의할 것.
     warmup_open: 이걸하면 
     """
-    
+    is_self_generated_con = False
     if con == None:
+        is_self_generated_con = True
         con = get_duckdb_connection(db_path or get_db_path(), memory_limit=memory_limit)
 
     # with warm-up and horizon matching
@@ -192,5 +193,6 @@ def get_duckdb_delegate_graph_full(
         if warmup_open:
             graph["warmup"] = _warmup_open_intervals(con, start, c_start, c_end)
     finally:
-        con.close()
+        if is_self_generated_con:
+            con.close()
     return graph
