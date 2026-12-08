@@ -9,15 +9,21 @@ def pair_fifo_arrays(src, dst, amt, bn, is_d, start_bn: int, end_bn: int):
     묶음 안 누적합 S에 대해 열린 위임 수 open = S - min(0, 누적 최솟값)이고,
     직전 open > 0인 undelegate만 회수에 성공한다. FIFO이므로 묶음 안 k번째 성공 회수가 k번째 delegate의 짝이다."""
     n = len(src)
+
+    #혹시 모른직한 기저 케이스
     if n == 0:
         return np.empty(0, np.int64), np.empty(0, np.int64), np.empty(0, bool)
 
     # 묶음 시작 위치와 묶음 번호 (정렬되어 있으므로 인접 원소 비교로 충분)
     start = np.empty(n, bool)
-    start[0] = True
+
+    #인접한 원소의, src가 다른지? dst가 다른지? amt가 다른지? 뭐 하여간에 다른게 하나라도 있으면 true임.
+    start[0] = True #당연지사 1번째 원소는 그냥 True
     np.not_equal(src[1:], src[:-1], out=start[1:])
     start[1:] |= dst[1:] != dst[:-1]
     start[1:] |= amt[1:] != amt[:-1]
+
+    #cumsum으로 각 row당 group계산
     g = np.cumsum(start, dtype=np.int64) - 1
     first = np.flatnonzero(start)                     # 묶음 번호 -> 첫 원소 위치
 
