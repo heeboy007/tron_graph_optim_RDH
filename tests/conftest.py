@@ -46,6 +46,14 @@ def full_du_graph():
 
 
 @pytest.fixture(scope="session")
+def full_du_graph_horizon():
+    # 이전 버전 비교용: 창 뒤 14일 horizon까지 읽는 그래프 (limit_lookahead=False). SQL 참조값 비교에만 쓴다.
+    require_db()
+    from rdh_data_adapter.load.resource_graph import get_duckdb_delegate_graph_full
+    return get_duckdb_delegate_graph_full(BLOCK_START, BLOCK_END, limit_lookahead=False)
+
+
+@pytest.fixture(scope="session")
 def g_recipient_count(full_graph):
     # main.py와 같이 recipient count는 전체 데이터셋으로 만든다
     return np.bincount(full_graph["dst"], minlength=full_graph["g_node_count"])

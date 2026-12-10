@@ -4,7 +4,7 @@ Intervals: paired ENERGY delegations P -> r of the window (FIFO pairing, rdh_dat
 paired delegations that started in the 14-day warm-up and are still open at the window start; open (unpaired) delegations are dropped.
 Interval [d, u] with u = d + duration. Intervals of the same receiver that overlap (ends included) are marked overlapping.
 A USDT transfer (successful, type transfer) is sponsored by an interval when its sender is r and its block is in [d, u].
-Provider type: flash-type (phi_P >= 0.9), else menu-type (mu_P >= mu0), else other (effect_menu_ratio defaults).
+Provider type: flash-type (phi_P >= PHI0), else menu-type (mu_P >= mu0), else other (as-of φ_P / μ_P: effect_menu_ratio_asof).
 
 Outputs of window [start, start + 200,000):
   sponsored_nonambiguous  one row per (interval, transfer) of non-overlapping intervals: iid, P, r, t (token receiver), b (block), cls,
@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from rdh import RDHParams
-from rdh.models.effect.menu_ratio import effect_menu_ratio
+from rdh.models.effect.block_right_cutoff_selection_bias import effect_menu_ratio_asof
 from rdh.rdh import PHI0
 from rdh_data_adapter.load.resource_graph import get_duckdb_delegate_graph_full
 from rdh_data_adapter.util.environment import get_db_path
@@ -65,7 +65,7 @@ def intervals(start: int, db_path=None, params: RDHParams | None = None):
     ov_next = np.r_[ov_prev[1:], False]
     iv["overlap"] = ov_prev | ov_next
     facts.update(n_intervals=int(len(iv)), overlap_share=float(iv["overlap"].mean()))
-    menu = effect_menu_ratio(g, flash_max=p.flash_max, rho=p.rho, k=p.k, min_n=p.min_n)
+    menu = effect_menu_ratio_asof(g, start, end, db_path=db_path, d_phi=p.flash_max, flash_max=p.flash_max, rho=p.rho, k=p.k, min_n=p.min_n)
     del g
     phi = pd.Series(menu["phi"], index=dec[menu["id"]]); mu = pd.Series(menu["mu"], index=dec[menu["id"]])
     pt = pd.Series("other", index=phi.index, dtype=object)

@@ -8,7 +8,7 @@ Stages (each stage keeps its files under $RDH_DUMP_DIR/v1 and is skipped when th
   sponsorship  sponsorship tables (model.ext_features.sponsorship)
   cpm          Leiden CPM labels of the USDT graph (model.ext_features.cpm)
   lp           query caches, hub-capped labels (H), G and the residual models for the frozen setting (configs/frozen_config.json) and the
-               supplementary setting (configs/robust_DRDH_DS_L8.json); prints G vs residual model vs placebo.
+               supplementary setting (configs/robust_DRDH_L8.json); prints G vs residual model vs placebo.
 
     RDH_DUCKDB_DIR=<replica database 2a> .venv/bin/python -u main.py [--k=403] [--H=1000] [--ref=400] [--stages=f2,table4,pairs,sponsorship,cpm,lp]
 The replica database holds windows 396–407 of usdt_tx, enough for k = 403.
@@ -140,7 +140,7 @@ def stage_lp(store, k, H, f2):
         for w, roles in P.items():
             for r, s in roles:
                 hcache_file(store, f"w{w}_{r}_s{s}", con, H)
-        for name, cfg_file in (("confirm_H{H}", "frozen_config.json"), ("confirm_robust_DRDH_DS_L8_H{H}", "robust_DRDH_DS_L8.json")):
+        for name, cfg_file in (("confirm_H{H}", "frozen_config.json"), ("confirm_robust_DRDH_L8_H{H}", "robust_DRDH_L8.json")):
             confirm(store, [k], con, f2, H, json.loads((ROOT / "configs" / cfg_file).read_text()), name.format(H=H))
     finally:
         con.close()
@@ -149,7 +149,7 @@ def stage_lp(store, k, H, f2):
 def report(store, k, H):
     """G vs residual model (setting) vs placebo on the evaluation queries of window k + 2: means and paired per-query differences."""
     rows, notes = [], []
-    for name, label in ((f"confirm_H{H}", "frozen D_RDH, L=8"), (f"confirm_robust_DRDH_DS_L8_H{H}", "suppl. D_RDH+D_S, L=8")):
+    for name, label in ((f"confirm_H{H}", "frozen D_RDH+D_S, L=8"), (f"confirm_robust_DRDH_L8_H{H}", "suppl. D_RDH, L=8")):
         r = json.loads((store.result(name) / f"k{k}.json").read_text())
         m = {x: {met: np.asarray(v[met], float) for met in ("mrr", "ap", "hits10")} for x, v in r["models"].items() if x in ("G", "setting", "placebo")}
         for met in ("mrr", "ap", "hits10"):

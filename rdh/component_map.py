@@ -12,19 +12,23 @@ from .graph.resource_graph_type import ResourceGraph
 from .graph.transform import paired_delegate_graph
 from .models.effect.concentration import effect_concentration
 from .models.effect.coverage import effect_coverage
-from .models.effect.menu_ratio import effect_menu_ratio
+from .models.effect.block_right_cutoff_selection_bias import effect_menu_ratio_asof, lagged_graph_from_events
 from .models.effect.merge import merge_mask, components
 from .pipeline.effect.pair_delegate_undelegate import pair_fifo
 
-def component_map_from_graph(graph: ResourceGraph, start: int, end: int, params: RDHParams | None = None) -> ComponentMap:
+def component_map_from_graph(graph: ResourceGraph, start: int, end: int, params: RDHParams | None = None, con=None, db_path=None,
+                             lag_graph: ResourceGraph | None = None) -> ComponentMap:
     """graph: get_duckdb_delegate_graph_full / paired_delegate_graph의 반환 형식.
-    (창 [start, end] 안의 delegate, 압축된 src/dst, bn, dur(open은 NaN), uk_* 필드, decompress_map)"""
+    (창 [start, end] 안의 delegate, 압축된 src/dst, bn, dur(open은 NaN), uk_* 필드, decompress_map)
+    φ_P, μ_P는 as-of 정의(effect_menu_ratio_asof: φ는 창 끝 오른쪽 절단 D = flash_max, μ_P와 m은 지연 구간
+    [start − 403,200, start − 203,200)의 위임). 지연 구간은 lag_graph가 없으면 DB(con / db_path, 기본 RDH_DUCKDB_DIR)에서 읽는다."""
     params = params or RDHParams()
     n = graph["g_node_count"]
 
     conc = effect_concentration(graph)
     cov = effect_coverage(graph, start, end, bucket=params.bucket)
-    menu = effect_menu_ratio(graph, flash_max=params.flash_max, rho=params.rho, k=params.k, min_n=params.min_n)
+    menu = effect_menu_ratio_asof(graph, start, end, con=con, db_path=db_path, lag_graph=lag_graph, d_phi=params.flash_max,
+                                  flash_max=params.flash_max, rho=params.rho, k=params.k, min_n=params.min_n)
     mu_node = np.full(n, np.nan)
     mu_node[menu["id"]] = menu["mu"]
     mu_pair = mu_node[graph["uk_src"]]
@@ -60,8 +64,9 @@ def component_map_from_events(src, dst, amt, bn, is_d, start: int, end: int, par
 
     - 입력은 (src, dst, amt, bn, time, tx_id) 순으로 정렬되어 있어야 한다. 이 함수는 (src, dst, amt, bn) 순서만 확인할 수 있고,
       같은 블록 안의 순서(time, tx_id)는 호출하는 쪽이 맞춰야 한다.
-    - 짝짓기가 맞으려면 창 앞뒤의 이벤트(warm-up / horizon, 기본 데이터 로더는 각 403,200블록)를 함께 넣어야 한다.
-      [start, end] 안의 delegate만 컴포넌트 계산에 쓰인다.
+    - as-of: 이벤트는 [start − 806,400, end] 구간을 넣는다. 창의 짝짓기는 [start − 403,200, end](기본 로더의 limit_lookahead=True와 같은
+      warm-up, 창 끝 이후 없음)만 쓰고, μ_P의 지연 구간 [start − 403,200, start − 203,200)은 그 앞 14일 warm-up부터 짝짓는다
+      (lagged_graph_from_events). end 이후의 이벤트는 쓰지 않는다. [start, end] 안의 delegate만 컴포넌트 계산에 쓰인다.
     """
     df = pd.DataFrame({
         "src": np.asarray(src, np.int64), "dst": np.asarray(dst, np.int64),
@@ -72,5 +77,7 @@ def component_map_from_events(src, dst, amt, bn, is_d, start: int, end: int, par
     order = np.lexsort((df["bn"], df["amt"], df["dst"], df["src"]))
     assert (order == np.arange(len(df))).all(), "입력이 (src, dst, amt, bn) 순으로 정렬되어 있지 않다"
 
-    paired = pair_fifo(df, start, end)
-    return component_map_from_graph(paired_delegate_graph(paired), start, end, params)
+    lag = lagged_graph_from_events(df["src"], df["dst"], df["amt"], df["bn"], df["is_d"], start, end)
+    w = df[(df["bn"] >= start - (14 * 24 * 60 * 60) // 3) & (df["bn"] <= end)].reset_index(drop=True)
+    paired = pair_fifo(w, start, end)
+    return component_map_from_graph(paired_delegate_graph(paired), start, end, params, lag_graph=lag)

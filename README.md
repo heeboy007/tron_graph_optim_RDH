@@ -21,13 +21,16 @@ Requires Python >= 3.13. Analysis scripts under `rdh_data_adapter/analysis` are 
 ## Usage
 ```python
 from rdh import RDHParams, component_map_from_events, condense_edges
-cmap = component_map_from_events(src, dst, amt, bn, is_d, start, end, RDHParams(tau=0.05))  # sorted ENERGY delegate(1)/undelegate(-1) events incl. 14-day warm-up/horizon
+cmap = component_map_from_events(src, dst, amt, bn, is_d, start, end, RDHParams())  # sorted ENERGY delegate(1)/undelegate(-1) events incl. 14-day warm-up, none after the window end (as-of)
 u_src, u_dst, weight_sum, n_internal = condense_edges(usdt_src, usdt_dst, cmap, weight=usdt_amount)  # USDT edges on component representatives
 ```
 - `component_map_from_graph(graph, start, end, params)`: same, from an already loaded/paired `ResourceGraph`.
 - `rdh.save_as_pq(path, cmap)` / `rdh.load_from_pq(path)`: parquet (address map, merged pairs) + `meta.json` (params, window, summary, version, git commit).
 - With `[db]`: `rdh_data_adapter.helper.build_component_map(start, end, params, db_path=None)` reads `tron.db` (`RDH_DUCKDB_DIR` if `db_path` is omitted), or
-  `python -m rdh_data_adapter component-map --start 80000000 --end 80200000 --out path [--tau 0.05 --mu0 0.61 --A 5 ...]` (`--mu0 none` disables the mu condition).
+  `python -m rdh_data_adapter component-map --start 80000000 --end 80200000 --out path [--tau 0.04 --mu0 0.63 --A 1 ...] (defaults)` (`--mu0 none` disables the mu condition).
+
+Defaults: `RDHParams()` = ($A=1$, $\mu_0=0.63$, $\tau=0.04$) and `rdh.rdh.PHI0` = 0.47 (table below); the earlier values were
+($A=5$, $\mu_0=0.61$, $\tau=0.05$, $\varphi_0=0.9$).
 
 `ComponentMap` holds one row per address in a component of size ≥ 2: `addr`, `rep` (smallest address in the component), `comp_id` (0.., ordered by `rep`), `comp_size`.
 
@@ -43,7 +46,7 @@ Very high concentration of p-value near 0 is detected.
 This usually means null model was not really suitable, rendering most of the p-value using method useless.
 Legacy pipline plots are documented [here](docs/legacy.md).
 
-### Effect-size merge rule (current thresholds)
+### Effect-size merge rule (current thresholds, as-of setting)
 Developing effect-size based method for RDH was needed.
 A pair (provider $P$, receiver $r$) is merged when all of the following hold:
 1. $\text{active}_{P,r} > A$
@@ -55,17 +58,31 @@ where $s_{out} = n_{pair} / n_P$, $s_{in} = n_{pair} / n_{in}$, and $\text{activ
 | symbol | value | meaning | code |
 |---|---|---|---|
 | window | blocks 80,000,000 ~ 80,200,000 | ENERGY `delegate` events only | `rdh_data_adapter/load/resource_graph.py` |
-| warm-up / horizon | 403,200 blocks (14 days) each side | FIFO pairing of delegate/undelegate on (src, dst, amount) | `rdh/pipeline/effect/pair_delegate_undelegate.py` |
+| warm-up | 403,200 blocks (14 days) before the window | FIFO pairing of delegate/undelegate on (src, dst, amount) | `rdh/pipeline/effect/pair_delegate_undelegate.py` |
+| look-ahead | none (`limit_lookahead=True`, default) | no event after the window end is read; a delegation not reclaimed by then stays unpaired | `rdh_data_adapter/load/resource_graph.py` |
 | bucket | 1,200 blocks (1 hour) | unit of `active` | `rdh/models/effect/coverage.py` |
-| $A$ | 5 | minimum active buckets (`active > A`) | `rdh/models/effect/merge.py` |
-| $\tau$ | 0.05 | minimum mutual share $e$ ($\tau \ge 1$ requires $e = 1$) | `rdh/models/effect/merge.py` |
-| $\mu_0$ | 0.61 | Otsu threshold of $\mu_P$; providers with $\mu_P \ge \mu_0$ are not merged | `rdh/models/effect/merge.py` |
+| $A$ ($\alpha_0$) | 1 | minimum active buckets (`active > A`) | `rdh/models/effect/merge.py` |
+| $\tau$ ($\chi_0$) | 0.04 | minimum mutual share $e$ ($\tau \ge 1$ requires $e = 1$) | `rdh/models/effect/merge.py` |
+| $\mu_0$ | 0.63 | Otsu threshold of $\mu_P$; providers with $\mu_P \ge \mu_0$ are not merged (and are in F1) | `rdh/models/effect/merge.py` |
+| $\varphi_0$ | 0.47 | providers with $\varphi_P \ge \varphi_0$ are transaction-unit type (F1) | `rdh/rdh.py` (`phi0=`) |
 | `flash_max` | 100 blocks (5 min) | delegations shorter than this are *flash* ($\varphi_P$) | `rdh/models/effect/menu_ratio.py` |
+| $\varphi_P$ cutoff | $D = 100$ blocks | right cutoff at the window end: delegations starting after end − $D$ are left out; ones longer than $D$ or not reclaimed by the end count as non-flash | `rdh/models/effect/block_right_cutoff_selection_bias.py` |
+| $\mu_P$ interval | delegations starting in [start − 403,200, start − 203,200) | lagged $\mu_P$ and $m_P$, observed up to the window end | `rdh/models/effect/block_right_cutoff_selection_bias.py` (`effect_menu_ratio_asof`) |
 | `rho` | 0.05 | relative width of log bins for durations | `rdh/models/effect/menu_ratio.py` |
 | `k` | 3 | top-$k$ bins (each with ±1 neighbour) form the provider's own menu | `rdh/models/effect/menu_ratio.py` |
 | `min_n` | 50 | $\mu_P$ is NaN when non-flash paired delegations $m_P$ < `min_n` | `rdh/models/effect/menu_ratio.py` |
 
-With $A=5$, $\mu_0=0.61$, $\tau=0.05$: 1,125 merged pairs, 287 components of size ≥ 2, largest component 70 nodes, max out/in degree 10 / 8
+How the thresholds were chosen (development windows 303–327 only, rules fixed before the results):
+- $\alpha_0$: receiver-label shuffle null, conditional on $\chi > 0.05$ and the $\mu$ condition; smallest $a$ with FDR$_c(a) \le 0.05$ is $a = 2$, so $\alpha_0 = a - 1 = 1$.
+- $\varphi_0$, $\mu_0$: Otsu threshold of the pooled development-window distribution.
+- $\chi_0$: smallest grid value above the percolation jump of the largest component in every development window.
+
+With $A=1$, $\mu_0=0.63$, $\tau=0.04$ (as-of, no provider filter; `component_map_from_graph` on tron.db): 2,505 merged pairs, 639 components of size ≥ 2, largest component
+175 nodes, max out/in degree 13 / 11. The earlier thresholds ($A=5$, $\mu_0=0.61$, $\tau=0.05$) give 1,167 pairs, 285 components, largest 87,
+max degree 10 / 9 on the same as-of data.
+`component_map_from_graph`, `pair_table`, `ablation_table` and the sponsorship provider types use the as-of $\varphi_P$ / $\mu_P$
+(`effect_menu_ratio_asof`); the lagged interval is read from the database (`con` / `db_path`, default `RDH_DUCKDB_DIR`), or, in
+`component_map_from_events`, paired from the given events, which must then cover [start − 806,400, end].
 (sensitivity over $\tau \in [0.001, 0.8]$, $A \in \{3, 5, 10\}$, $\mu_0 \in [0.3, 0.7]$: `rdh_data_adapter/analysis/rdh_effect_size_sensitivity.py`, `rdh_data_adapter/analysis/rdh_effect_size_low_tau.py`).
 
 #### $s_{in}$, $s_{out}$ 2d histogram

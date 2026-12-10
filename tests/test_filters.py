@@ -44,8 +44,8 @@ def test_f2_counts_key_scale_in_population_and_passes_lookahead():
 
 def test_f3_drops_f1_and_f2_providers():
     pairs = pd.DataFrame({"P_addr": [10, 10, 20, 30, 40], "r_addr": [11, 12, 21, 31, 41], "s_in": [0.5] * 5, "s_out": [0.5] * 5,
-                          "active": [9, 9, 9, 9, 3], "mu_P": [np.nan, np.nan, 0.7, np.nan, np.nan], "phi_P": [0.1, 0.1, 0.1, 0.95, 0.1]})
-    # 20: mu >= mu0 (F1 and outside the merge rule); 30: phi >= 0.9 (F1); 40: active <= A
+                          "active": [9, 9, 9, 9, 1], "mu_P": [np.nan, np.nan, 0.7, np.nan, np.nan], "phi_P": [0.1, 0.1, 0.1, 0.95, 0.1]})
+    # 20: mu >= mu0 (F1 and outside the merge rule); 30: phi >= phi0 (F1); 40: active <= A (defaults A = 1, mu0 = 0.63, phi0 = 0.47)
     assert f3_edges(pairs).tolist() == [[10, 11], [10, 12]]
     assert f3_edges(pairs, f2={10}).tolist() == []
     rep = component_rep(f3_edges(pairs))

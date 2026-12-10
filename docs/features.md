@@ -9,8 +9,8 @@ Which model uses which group:
 | model | features |
 |---|---|
 | G (global model) | T |
-| residual model, frozen setting (`configs/frozen_config.json`) | D_RDH, on top of the G score |
-| residual model, supplementary setting (`configs/robust_DRDH_DS_L8.json`) | D_RDH + D_S, on top of the G score |
+| residual model, frozen setting (`configs/frozen_config.json`) | D_RDH + D_S, on top of the G score |
+| residual model, supplementary setting (`configs/robust_DRDH_L8.json`) | D_RDH, on top of the G score |
 
 ## T: transfer graph
 
@@ -34,7 +34,7 @@ Which model uses which group:
 | `in_both` | 1 if both are |
 
 All D_RDH features are 0 when neither a nor b is in a component.
-F3 = merge rule without providers in F1 (φ_P ≥ 0.9 or μ_P ≥ 0.61) or F2(c) (`rdh/rdh.py`, `rdh/models/filter`).
+F3 = merge rule without providers in F1 (φ_P ≥ 0.47 or μ_P ≥ 0.63; as-of φ_P / μ_P) or F2(c) (`rdh/rdh.py`, `rdh/models/filter`).
 
 ## D_S: delegation sponsorship (window w, `model/ext_features/sponsorship`)
 
@@ -46,7 +46,7 @@ receivers P sponsors in w. The "top" shared sponsor is the shared sponsor with t
 | `n_shared` | number of sponsors shared by a and b |
 | `aa_s` | Σ 1 / log d_P over shared sponsors with 2 ≤ d_P ≤ 1,000 |
 | `log_min_dP` | log d_P of the top shared sponsor |
-| `top_flash`, `top_menu`, `top_other` | type of the top shared sponsor: flash-type (φ_P ≥ 0.9), menu-type (μ_P ≥ 0.61), other |
+| `top_flash`, `top_menu`, `top_other` | type of the top shared sponsor: flash-type (φ_P ≥ 0.47), menu-type (μ_P ≥ 0.63), other (as-of φ_P / μ_P) |
 | `top_top1_share` | share of the top sponsor's sponsored transfers that go to its most frequent token receiver |
 | `top_log_nrecip` | log(1 + number of distinct token receivers of the top sponsor's sponsored transfers) |
 | `spon_ratio_min`, `spon_ratio_max` | sponsored transfers / transfer rows sent in w (capped at 1; overlapping intervals included), smaller / larger of a and b |

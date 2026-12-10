@@ -1,5 +1,5 @@
 {
- "feature_set": "D_RDH",
+ "feature_set": "D_RDH+D_S",
  "features": [
   "log_out_min_d",
   "log_out_max_d",
@@ -12,7 +12,18 @@
   "lcs_min",
   "lcs_max",
   "in_any",
-  "in_both"
+  "in_both",
+  "n_shared",
+  "aa_s",
+  "log_min_dP",
+  "top_flash",
+  "top_menu",
+  "top_other",
+  "top_top1_share",
+  "top_log_nrecip",
+  "spon_ratio_min",
+  "spon_ratio_max",
+  "no_shared"
  ],
  "L": 8,
  "lightgbm_params": {
@@ -53,5 +64,5 @@
   2,
   3
  ],
- "frozen_at": "2026-11-24 01:01:43"
+ "frozen_at": "2026-12-09 22:07:34"
 }

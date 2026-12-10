@@ -153,6 +153,28 @@ def lagged_graph(start: int, end: int, con=None, db_path=None, lag_far: int = LA
     return g
 
 
+def lagged_graph_from_events(src, dst, amt, bn, is_d, start: int, end: int, lag_far: int = LAG_FAR, lag_near: int = LAG_NEAR):
+    """lagged_graph from in-memory events instead of the database: the events must be sorted as for pair_fifo_arrays
+    ((src, dst, amt, bn, time, tx_id)) and cover [start − lag_far − 403,200, end]. Events outside that range are dropped, so the pairing
+    equals lagged_graph (FIFO: groups without a delegation in the interval and delegations after it do not change its pairs)."""
+    from rdh.graph.transform import paired_delegate_graph
+    from rdh.pipeline.effect.pair_delegate_undelegate import pair_fifo_arrays
+    import pandas as pd
+    lo, hi = start - lag_far, start - lag_near - 1
+    assert lo <= hi < start <= end
+    h = (14 * 24 * 60 * 60) // 3
+    bn = np.asarray(bn, np.int64)
+    keep = (bn >= lo - h) & (bn <= end)
+    ev = {"src": np.asarray(src)[keep], "dst": np.asarray(dst)[keep], "amt": np.asarray(amt)[keep], "bn": bn[keep], "is_d": np.asarray(is_d)[keep]}
+    d_idx, u_bn, concurrent = pair_fifo_arrays(**ev, start_bn=lo, end_bn=hi)
+    b = ev["bn"][d_idx]
+    paired = pd.DataFrame({"src": ev["src"][d_idx], "dst": ev["dst"][d_idx], "amt": ev["amt"][d_idx], "bn": b,
+                           "dur": np.where(u_bn < 0, np.nan, u_bn - b), "concurrent": concurrent})
+    g = paired_delegate_graph(paired)
+    g["lag_interval"] = (int(lo), int(hi)); g["observed_until"] = int(end)
+    return g
+
+
 def lagged_menu_ratio(lag_graph: ResourceGraph, **kwargs) -> MenuRatio:
     """μ_P, m (and φ, n_paired of the same delegations) by the manuscript definition (menu_ratio on the paired delegations; unpaired left
     out) on a lagged_graph. ids are original address ids (decompressed), not compressed ids."""
@@ -165,19 +187,22 @@ def lagged_menu_ratio(lag_graph: ResourceGraph, **kwargs) -> MenuRatio:
 
 
 def effect_menu_ratio_asof(graph: ResourceGraph, start: int, end: int, con=None, db_path=None, d_phi: int = 100, lagged_mu: bool = True,
-                           d_mu: int = 30_600, **kwargs) -> MenuRatio:
+                           d_mu: int = 30_600, lag_graph: ResourceGraph | None = None, **kwargs) -> MenuRatio:
     """As-of φ_P / μ_P / m for the window graph (compressed ids of `graph`).
     φ_P, n_paired: right cutoff with d_phi on the window delegations (effect_menu_ratio_right_cutoff, status 1 counted).
     μ_P, m: lagged_mu=True (default) → lagged_menu_ratio(lagged_graph(start, end)); lagged_mu=False → right cutoff with d_mu on the window
-    delegations (the earlier version)."""
+    delegations (the earlier version). lag_graph: a lagged_graph / lagged_graph_from_events of the same window, used instead of reading
+    the database (con / db_path, default RDH_DUCKDB_DIR)."""
     rc = effect_menu_ratio_right_cutoff(graph, end, d_phi=d_phi, d_mu=d_mu, **kwargs)
     if not lagged_mu:
         return rc
-    lag = lagged_menu_ratio(lagged_graph(start, end, con=con, db_path=db_path), **kwargs)
+    if lag_graph is None:
+        lag_graph = lagged_graph(start, end, con=con, db_path=db_path)
+    lag = lagged_menu_ratio(lag_graph, **kwargs)
     dec = np.asarray(graph["decompress_map"], np.int64)
     addr = dec[rc["id"]]
     j = np.searchsorted(lag["id"], addr)
-    hit = (j < lag["id"].size) & (lag["id"][np.minimum(j, lag["id"].size - 1)] == addr)
+    hit = ((j < lag["id"].size) & (lag["id"][np.minimum(j, lag["id"].size - 1)] == addr)) if lag["id"].size else np.zeros(addr.size, bool)
     m = np.zeros(rc["id"].size, np.int64); mu = np.full(rc["id"].size, np.nan)
     m[hit] = lag["m"][j[hit]]; mu[hit] = lag["mu"][j[hit]]
     return {"id": rc["id"], "n_paired": rc["n_paired"], "phi": rc["phi"], "m": m, "mu": mu}

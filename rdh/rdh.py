@@ -18,20 +18,22 @@ from .graph.component_map_type import RDHParams
 from .graph.resource_graph_type import ResourceGraph
 from .models.effect.concentration import effect_concentration
 from .models.effect.coverage import effect_coverage
-from .models.effect.menu_ratio import effect_menu_ratio
+from .models.effect.block_right_cutoff_selection_bias import effect_menu_ratio_asof
 
-PHI0 = 0.9                 # transaction-unit (flash) type: share of flash delegations >= PHI0
+PHI0 = 0.47                # transaction-unit (flash) type: share of flash delegations >= PHI0 (development-window Otsu; earlier 0.9)
 PAIR_ACTIVE_MIN = 3        # pair_table keeps pairs with active > PAIR_ACTIVE_MIN (superset of the merge rule's active > A)
 
 
-def pair_table(graph: ResourceGraph, start: int, end: int, params: RDHParams | None = None, active_min: int = PAIR_ACTIVE_MIN) -> pd.DataFrame:
+def pair_table(graph: ResourceGraph, start: int, end: int, params: RDHParams | None = None, active_min: int = PAIR_ACTIVE_MIN, con=None,
+               db_path=None) -> pd.DataFrame:
     """Pair-level effect sizes of one window (same metric functions and parameters as component_map_from_graph).
     Columns: P_addr, r_addr, n_pair, n_P, n_in, s_in, s_out, active, mu_P, phi_P, m_P; pairs with active > active_min, in (P, r) order."""
     params = params or RDHParams()
     N = graph["g_node_count"]
     conc = effect_concentration(graph)
     cov = effect_coverage(graph, start, end, bucket=params.bucket)
-    menu = effect_menu_ratio(graph, flash_max=params.flash_max, rho=params.rho, k=params.k, min_n=params.min_n)
+    menu = effect_menu_ratio_asof(graph, start, end, con=con, db_path=db_path, d_phi=params.flash_max, flash_max=params.flash_max,
+                                  rho=params.rho, k=params.k, min_n=params.min_n)          # as-of φ_P / μ_P (lagged interval read from the DB)
     mu_node = np.full(N, np.nan); phi_node = np.full(N, np.nan); m_node = np.zeros(N, np.int64)
     mu_node[menu["id"]], phi_node[menu["id"]], m_node[menu["id"]] = menu["mu"], menu["phi"], menu["m"]
     n_P = np.bincount(graph["uk_src"], weights=graph["uk_cnt"], minlength=N).astype(np.int64)
@@ -81,7 +83,7 @@ def comp_stats(src: np.ndarray, dst: np.ndarray, n: int) -> dict:
 
 
 def ablation_table(graph: ResourceGraph, start: int, end: int, f2=(), params: RDHParams | None = None, phi0: float = PHI0,
-                   f2_label: str = "F2") -> pd.DataFrame:
+                   f2_label: str = "F2", con=None, db_path=None) -> pd.DataFrame:
     """Merge-rule ablation of one window over every delegation pair (manuscript Table 4 without the HHI row).
     Cumulative rows remove, in order, the provider filter (F1 and f2), μ, α, χ_out and χ_in; leave-one-out rows drop one part of RDH (F3).
     Columns: kind, rule, merged_pairs, merged_nodes, components, max_comp, max_out_deg, max_in_deg, providers."""
@@ -89,7 +91,8 @@ def ablation_table(graph: ResourceGraph, start: int, end: int, f2=(), params: RD
     N = graph["g_node_count"]
     conc = effect_concentration(graph)
     cov = effect_coverage(graph, start, end, bucket=p.bucket)
-    menu = effect_menu_ratio(graph, flash_max=p.flash_max, rho=p.rho, k=p.k, min_n=p.min_n)
+    menu = effect_menu_ratio_asof(graph, start, end, con=con, db_path=db_path, d_phi=p.flash_max, flash_max=p.flash_max, rho=p.rho, k=p.k,
+                                  min_n=p.min_n)                                          # as-of φ_P / μ_P
     mu_node = np.full(N, np.nan); phi_node = np.full(N, np.nan)
     mu_node[menu["id"]], phi_node[menu["id"]] = menu["mu"], menu["phi"]
     P, R = graph["uk_src"].astype(np.int64), graph["uk_dst"].astype(np.int64)

@@ -15,7 +15,8 @@ from rdh import (
 from rdh.models.effect.merge import merge_mask, components
 from conftest import BLOCK_START, BLOCK_END
 
-START, END = 0, 11_999          # 1200블록 버킷 10개
+BASE = 1_200_000                # as-of μ_P의 지연 구간(start − 403,200 …)이 양의 블록 번호가 되도록 (버킷 경계는 그대로)
+START, END = BASE, BASE + 11_999          # 1200블록 버킷 10개
 BUCKET = 1200
 PARAMS = RDHParams(A=5, mu0=0.61, tau=0.5, bucket=BUCKET, flash_max=100, rho=0.05, k=3, min_n=5)
 
@@ -23,7 +24,7 @@ PARAMS = RDHParams(A=5, mu0=0.61, tau=0.5, bucket=BUCKET, flash_max=100, rho=0.0
 def _delegations(src, dst, buckets, dur, offset=10, amt=1_000_000):
     rows = []
     for b in buckets:
-        bn = b * BUCKET + offset
+        bn = BASE + b * BUCKET + offset
         rows += [(src, dst, amt, bn, 1), (src, dst, amt, bn + dur, -1)]
     return rows
 
@@ -33,6 +34,7 @@ def synthetic_events():
     rows += _delegations(10, 20, range(7), dur=10)                 # flash만 -> mu NaN, 독점 쌍 -> 병합
     rows += _delegations(20, 15, range(7), dur=10, offset=50)      # 20 -> 15도 병합 -> {10, 15, 20}, rep 10
     rows += _delegations(30, 40, range(7), dur=1200)               # 1시간 메뉴만 -> mu = 1 >= 0.61 -> 제외
+    rows += _delegations(30, 40, range(-300, -293), dur=1200)      # as-of: mu_P는 지연 구간 [start − 403,200, start − 203,200)의 위임
     rows += _delegations(70, 60, range(7), dur=10)                 # 70 -> 60: s_in = 14/21
     rows += _delegations(70, 60, range(7), dur=10, offset=600)
     rows += _delegations(50, 60, range(7), dur=10)                 # 50 -> 60: s_in = 7/21 < 0.5 -> 제외
@@ -128,10 +130,11 @@ def test_components_empty():
 # ---------- 실제 DB (없으면 skip) ----------
 
 def test_regression_reference_setting(full_du_graph):
-    cm = component_map_from_graph(full_du_graph, BLOCK_START, BLOCK_END, RDHParams(A=5, mu0=0.61, tau=0.05))
-    assert cm.summary["merged_pairs"] == 1_125
-    assert cm.summary["max_comp"] == 70 and cm.summary["components"] == 287
-    assert (cm.summary["max_out_deg"], cm.summary["max_in_deg"]) == (10, 8)
+    # as-of (limit_lookahead=True, φ right cutoff, lagged μ_P), default thresholds: tron_RDH Table 4 row F0 of window 400
+    cm = component_map_from_graph(full_du_graph, BLOCK_START, BLOCK_END, RDHParams())
+    assert cm.summary["merged_pairs"] == 2_505
+    assert cm.summary["max_comp"] == 175 and cm.summary["components"] == 639
+    assert (cm.summary["max_out_deg"], cm.summary["max_in_deg"]) == (13, 11)
 
 
 @pytest.mark.parametrize("tau", [0.5, 0.8, 1.0])

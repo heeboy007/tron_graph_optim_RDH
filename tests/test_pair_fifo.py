@@ -62,7 +62,9 @@ def test_duration_range(full_du_graph):
     assert (bn[matched] + dur[matched] <= BLOCK_END + HORIZON_BLOCKS).all()
 
 
-def test_matches_sql_reference(full_du_graph):
+def test_matches_sql_reference(full_du_graph_horizon):
+    # 이전 버전(14일 horizon)의 SQL 참조값과 비교하는 보존 테스트
+    full_du_graph = full_du_graph_horizon
     dur = full_du_graph["dur"]
     assert dur.size == EXPECTED_DELEGATES
     assert int(np.isnan(dur).sum()) == EXPECTED_OPEN

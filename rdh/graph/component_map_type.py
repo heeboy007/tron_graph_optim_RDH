@@ -6,9 +6,9 @@ import pandas as pd
 @dataclass(frozen=True)
 class RDHParams:
     # 병합 규칙: active > A, (mu_P < mu0 또는 mu_P가 NaN), e = min(s_in, s_out) > tau (tau >= 1.0이면 e == 1.0)
-    A: int = 5
-    mu0: float | None = 0.61       # None이면 mu 조건을 쓰지 않음
-    tau: float = 0.05
+    A: int = 1                     # α0 (개발 창 조건부 FDR 규칙; 이전 기본값 5)
+    mu0: float | None = 0.63       # 개발 창 Otsu (이전 기본값 0.61). None이면 mu 조건을 쓰지 않음
+    tau: float = 0.04              # χ0 (개발 창 퍼콜레이션 도약 위; 이전 기본값 0.05)
     bucket: int = 1200             # active를 세는 버킷 크기 (블록)
     flash_max: int = 100           # 이보다 짧은 위임은 flash (블록)
     rho: float = 0.05              # 지속 시간 로그 빈의 상대 폭
