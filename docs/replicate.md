@@ -40,3 +40,10 @@ the largest component of the reference window (939 and 14 with c = 3). The HHI r
 `main.py` prints, for each setting, the mean query MRR / AP / hits@10 of G, of the residual model (G + boosting on the setting's
 features) and of the placebo (same model on D rows permuted between queries), and the per-query differences. The table is also written to
 `$RDH_DUMP_DIR/v1/lp/results/summary_k403_H1000.csv`; per-query metrics and candidate scores are in `lp/results/<setting>/`.
+
+Coverage of the replica (record 2a). The as-of μ_P of window k pairs the delegations that start in [start − 403,200, start − 203,200)
+from a 14-day warm-up, i.e. it reads ENERGY delegations from start − 806,400. The replica holds them completely only from block 78,796,800
+(window 396 − 403,200), so μ_P of the training windows 396 and 397 is incomplete there. Reproduced exactly from the replica: the Table 4 of
+window 400, and for k = 403 the evaluation queries (348) and the G scores of every query, and the query caches of windows 398–405. The
+residual and placebo scores of k = 403 use the training windows 396–403 and therefore differ from the full-database run (query MRR of the
+frozen setting 0.4659 here, 0.4760 with the full data); the replica is not extended for this.

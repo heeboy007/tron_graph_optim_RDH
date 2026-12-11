@@ -21,7 +21,7 @@ from .models.effect.coverage import effect_coverage
 from .models.effect.block_right_cutoff_selection_bias import effect_menu_ratio_asof
 
 PHI0 = 0.47                # transaction-unit (flash) type: share of flash delegations >= PHI0 (development-window Otsu; earlier 0.9)
-PAIR_ACTIVE_MIN = 3        # pair_table keeps pairs with active > PAIR_ACTIVE_MIN (superset of the merge rule's active > A)
+PAIR_ACTIVE_MIN = 1        # pair_table keeps pairs with active > PAIR_ACTIVE_MIN (superset of the merge rule's active > A; must be ≤ A, default A = 1; earlier 3)
 
 
 def pair_table(graph: ResourceGraph, start: int, end: int, params: RDHParams | None = None, active_min: int = PAIR_ACTIVE_MIN, con=None,
